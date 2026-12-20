@@ -76,7 +76,7 @@ foreach xv @XLIST@
   alter vxd dc = $xv
   dc vyd -0.25 0.25 0.005
   let vod = v(op)-v(on)
-  wrdata @OUT@/x_$xv.txt vod v(sa) v(sb) v(na) v(nb) v(op) v(on)
+  wrdata @OUT@/x_$xv vod v(sa) v(sb) v(na) v(nb) v(op) v(on)
 end
 .endc
 .end
@@ -100,7 +100,7 @@ def render(name, p, corner, temp, outdir):
 def load(outdir):
     cols = {k: [] for k in ("vod", "sa", "sb", "na", "nb", "op", "on")}
     for x in XS:
-        a = np.loadtxt(outdir / f"x_{x:g}.txt", skiprows=1)
+        a = np.loadtxt(outdir / f"x_{x:g}", skiprows=1)
         if a.shape[1] == 14:  # scale repeated per vector
             a = a[:, [0, 1, 3, 5, 7, 9, 11, 13]]
         assert a.shape[0] == len(YS), (a.shape, len(YS))
@@ -172,6 +172,10 @@ def main():
             rows.append((name, p, metrics(load(out), p)))
         except Exception as e:  # missing/shape-mismatched output
             print(f"{name}: could not parse output ({e}); see {out}")
+            log = out / "ngspice.log"
+            if log.exists():
+                print("  --- tail of ngspice.log ---")
+                print("  " + "\n  ".join(log.read_text().splitlines()[-8:]))
     if a.dry:
         return
     print(f"\ncorner={a.corner} temp={a.temp:g}C  (slope: negative = compression;"
