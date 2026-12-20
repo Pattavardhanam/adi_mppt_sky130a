@@ -1,18 +1,12 @@
 library: ADI_MPPT_SKY130A
 cell: ADI_MPPT
-# Your name
-author: Anonymous
-# Your github username
-github: analogicus
-# Something funny and descriptive
-tagline: The answer is 42
-# Your email, if you so wish
-email: anon@anon.com
-# Your github site, usually <github username>.github.io
-url: analogicus.github.io
+author: Aditya Pattavardhanam
+github: Pattavardhanam
+tagline: Fully analog P&O MPPT, no ADC
+email: <your email, or leave anon>
+url: pattavardhanam.github.io/adi_mppt_sky130a/
 doc:
-  # Make docs
-  #libraries:
-  #   <library>:
-  #       - <cell>
-  #       - <cell>
+  libraries:
+     ADI_MPPT_SKY130A:
+         - ADI_MPPT
+         - ADI_GILB
