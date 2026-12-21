@@ -41,6 +41,14 @@ VARIANTS = {
                         rs=0.001, xfs=0.25, yfs=0.20),
     "A3_degen": dict(xcm=0.9, ycm=1.4, wl=12, ll=1, wq=8, lq=4, rd=7500,
                      rs=7500, xfs=0.25, yfs=0.20),
+    # A3 fails the tail headroom (tail node 0.075 V): try a wider lower pair
+    # (lower Vgs -> higher tail node) or a higher X common mode
+    "A4_degen_w24": dict(xcm=0.9, ycm=1.4, wl=24, ll=1, wq=8, lq=4, rd=7500,
+                         rs=7500, xfs=0.25, yfs=0.20),
+    "A5_degen_cm1v0": dict(xcm=1.0, ycm=1.5, wl=12, ll=1, wq=8, lq=4, rd=7500,
+                           rs=7500, xfs=0.25, yfs=0.20),
+    "A6_degen_y015": dict(xcm=0.9, ycm=1.4, wl=12, ll=1, wq=8, lq=4, rd=7500,
+                          rs=7500, xfs=0.25, yfs=0.15),
 }
 
 XS = [0.0 if abs(x) < 1e-9 else round(float(x), 3)
@@ -130,6 +138,12 @@ def metrics(d, p):
         "sy_full": s((xfs, yfs), (xfs, 0.2 * yfs), 5),
         "sx_half": s((xfs, yfs), (xfs / 2, yfs), 2),
         "sx_full": s((xfs, yfs), (0.2 * xfs, yfs), 5),
+        # G(x,y) is not separable: the slope in one port depends on where the
+        # other port sits, so sample it at several positions of the other port
+        "sy_at": {f: s((f * xfs, yfs), (f * xfs, yfs / 2), 2)
+                  for f in (0.25, 0.5, 1.0)},
+        "sx_at": {f: s((xfs, f * yfs), (xfs / 2, f * yfs), 2)
+                  for f in (0.25, 0.5, 1.0)},
     }
     X = np.array(XS)
     ix = (X >= 0) & (X <= xfs + 1e-9)
@@ -186,6 +200,10 @@ def main():
         print(f"  FS: Vo={m['Vo_mV']:.1f} mV  dI={m['dI_uA']:.2f} uA")
         print(f"  Y slope: 0.5-1FS {m['sy_half']:+.3f}  0.2-1FS {m['sy_full']:+.3f}")
         print(f"  X slope: 0.5-1FS {m['sx_half']:+.3f}  0.2-1FS {m['sx_full']:+.3f}")
+        print("  Y slope 0.5-1FS at x=0.25/0.5/1.0 xfs: "
+              + " ".join(f"{m['sy_at'][f]:+.3f}" for f in (0.25, 0.5, 1.0)))
+        print("  X slope 0.5-1FS at y=0.25/0.5/1.0 yfs: "
+              + " ".join(f"{m['sx_at'][f]:+.3f}" for f in (0.25, 0.5, 1.0)))
         print(f"  tail node min {m['tail_min']:.3f} V (need >= ~0.2)")
         print(f"  lower-pair Vds min {m['vds_low_min']:.3f} V (need > Vov ~0.2)")
         print(f"  out node min {m['out_min']:.3f} V vs quad need >= {m['out_need']:.3f} V")
