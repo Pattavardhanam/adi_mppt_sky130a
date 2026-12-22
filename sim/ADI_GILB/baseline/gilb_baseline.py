@@ -49,7 +49,22 @@ VARIANTS = {
                            rs=7500, xfs=0.25, yfs=0.20),
     "A6_degen_y015": dict(xcm=0.9, ycm=1.4, wl=12, ll=1, wq=8, lq=4, rd=7500,
                           rs=7500, xfs=0.25, yfs=0.15),
+    # Regular-Vt devices do not close the 1.8 V stack (A3-A6). The quad Vgs
+    # (~0.85 V) is the biggest term in ycm >= Vdsat_tail + Vov_low + Vgs_quad,
+    # so try an LVT quad, which lowers the needed Y CM by about the Vt delta.
+    # These are a scan, not predictions: look at tail node, lower-pair Vds
+    # and the out node margin together.
+    "A7_lvtq_cm12": dict(xcm=0.9, ycm=1.2, wl=12, ll=1, wq=8, lq=4, rd=7500,
+                         rs=7500, xfs=0.25, yfs=0.20, mq="lvt", vtq=0.25),
+    "A8_lvtq_x10_y13": dict(xcm=1.0, ycm=1.3, wl=12, ll=1, wq=8, lq=4,
+                            rd=7500, rs=7500, xfs=0.25, yfs=0.20, mq="lvt",
+                            vtq=0.25),
+    "A9_lvtboth": dict(xcm=0.8, ycm=1.2, wl=12, ll=1, wq=8, lq=4, rd=7500,
+                       rs=7500, xfs=0.25, yfs=0.20, mq="lvt", ml="lvt",
+                       vtq=0.25),
 }
+
+NMOS = {"svt": "sky130_fd_pr__nfet_01v8", "lvt": "sky130_fd_pr__nfet_01v8_lvt"}
 
 XS = [0.0 if abs(x) < 1e-9 else round(float(x), 3)
       for x in np.arange(-0.25, 0.2501, 0.025)]
@@ -66,15 +81,15 @@ bxp xp 0 v='xcm+v(xd)/2'
 bxn xn 0 v='xcm-v(xd)/2'
 byp yp 0 v='ycm+v(yd)/2'
 byn yn 0 v='ycm-v(yd)/2'
-xm5 na xp sa 0 sky130_fd_pr__nfet_01v8 w=@WL@ l=@LL@ nf=1
-xm6 nb xn sb 0 sky130_fd_pr__nfet_01v8 w=@WL@ l=@LL@ nf=1
+xm5 na xp sa 0 @ML@ w=@WL@ l=@LL@ nf=1
+xm6 nb xn sb 0 @ML@ w=@WL@ l=@LL@ nf=1
 rsd sa sb 'rs'
 i1 sa 0 dc 40u
 i2 sb 0 dc 40u
-xm1 op yp na 0 sky130_fd_pr__nfet_01v8 w=@WQ@ l=@LQ@ nf=1
-xm2 on yn na 0 sky130_fd_pr__nfet_01v8 w=@WQ@ l=@LQ@ nf=1
-xm3 op yn nb 0 sky130_fd_pr__nfet_01v8 w=@WQ@ l=@LQ@ nf=1
-xm4 on yp nb 0 sky130_fd_pr__nfet_01v8 w=@WQ@ l=@LQ@ nf=1
+xm1 op yp na 0 @MQ@ w=@WQ@ l=@LQ@ nf=1
+xm2 on yn na 0 @MQ@ w=@WQ@ l=@LQ@ nf=1
+xm3 op yn nb 0 @MQ@ w=@WQ@ l=@LQ@ nf=1
+xm4 on yp nb 0 @MQ@ w=@WQ@ l=@LQ@ nf=1
 rdp vdd op 'rd'
 rdn vdd on 'rd'
 .control
@@ -97,6 +112,7 @@ def render(name, p, corner, temp, outdir):
         "@XCM@": str(p["xcm"]), "@YCM@": str(p["ycm"]), "@RD@": str(p["rd"]),
         "@RS@": str(p["rs"]), "@WL@": str(p["wl"]), "@LL@": str(p["ll"]),
         "@WQ@": str(p["wq"]), "@LQ@": str(p["lq"]),
+        "@ML@": NMOS[p.get("ml", "svt")], "@MQ@": NMOS[p.get("mq", "svt")],
         "@XLIST@": " ".join(f"{x:g}" for x in XS), "@OUT@": str(outdir),
     }
     s = TEMPLATE
@@ -153,7 +169,8 @@ def metrics(d, p):
     m["vds_low_min"] = float(min((reg("na") - reg("sa")).min(),
                                  (reg("nb") - reg("sb")).min()))
     m["out_min"] = float(min(reg("op").min(), reg("on").min()))
-    m["out_need"] = p["ycm"] + yfs / 2 - 0.45  # assumes Vt ~ 0.45 V
+    # assumed quad Vt incl. body effect: 0.45 V regular, 0.25 V LVT (check it!)
+    m["out_need"] = p["ycm"] + yfs / 2 - p.get("vtq", 0.45)
     return m
 
 
